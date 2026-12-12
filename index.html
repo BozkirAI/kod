@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr" data-theme="saf-beyaz" data-low-ram="false">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BozkırEdu Kod — Çevrimdışı Python, SQL ve Algoritma Atölyesi</title>
+    <meta
+      name="description"
+      content="BozkırEdu Kod: %100 ücretsiz, reklamsız, sunucusuz ve çevrimdışı (PWA) tarayıcı içi Python, SQL, Web/JS kodlama, 36 küratörlü görev, Hata Avı ve Algoritma Görselleştirici atölyesi."
+    />
+    <meta
+      name="keywords"
+      content="BozkırEdu, BozkırEdu Kod, Python çevrimdışı, SQL laboratuvarı, algoritma görselleştirici, MTAL bilişim, lise kodlama, ücretsiz kodlama atölyesi, OpenRouter BYOK"
+    />
+    <meta name="author" content="Deniz Çınar Güven (BozkırAI / BozkırEdu)" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="canonical" href="https://kod.bozkiredu.org/" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:site_name" content="BozkırEdu Kod" />
+    <meta property="og:url" content="https://kod.bozkiredu.org/" />
+    <meta property="og:title" content="BozkırEdu Kod — Çevrimdışı Python, SQL ve Algoritma Atölyesi" />
+    <meta
+      property="og:description"
+      content="Üyelik gerektirmeyen, reklamsız ve tamamen tarayıcı içinde çalışan Python, SQL, Web/JS laboratuvarı, 36 görev, Hata Avı ve BozkırAI Sokratik Kod Koçu."
+    />
+    <meta property="og:image" content="https://kod.bozkiredu.org/bozkiredu-logo.png" />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="1024" />
+    <meta property="og:image:alt" content="BozkırEdu logosu" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="BozkırEdu Kod — Çevrimdışı Kodlama ve SQL Atölyesi" />
+    <meta
+      name="twitter:description"
+      content="%100 ücretsiz, reklamsız, internetsiz çalışabilen tarayıcı içi Python, SQL, Web/JS ve algoritma atölyesi."
+    />
+    <meta name="twitter:image" content="https://kod.bozkiredu.org/bozkiredu-logo.png" />
+
+    <!-- Structured Data: SoftwareApplication + EducationalOrganization -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "BozkırEdu Kod",
+            "url": "https://kod.bozkiredu.org/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web, Windows, macOS, Linux, Android, iOS",
+            "inLanguage": "tr",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "TRY"
+            },
+            "license": "https://opensource.org/licenses/MIT",
+            "creator": {
+              "@type": "Person",
+              "name": "Deniz Çınar Güven"
+            },
+            "publisher": {
+              "@id": "https://kod.bozkiredu.org/#organization"
+            },
+            "description": "%100 ücretsiz, reklamsız, sunucusuz, çevrimdışı çalışabilen tarayıcı içi Python, SQL, Web/JS kodlama, Hata Avı ve algoritma görselleştirici atölyesi."
+          },
+          {
+            "@type": "EducationalOrganization",
+            "@id": "https://kod.bozkiredu.org/#organization",
+            "name": "BozkırEdu",
+            "url": "https://kod.bozkiredu.org/",
+            "logo": "https://kod.bozkiredu.org/bozkiredu-logo.png",
+            "founder": {
+              "@type": "Person",
+              "name": "Deniz Çınar Güven"
+            },
+            "description": "Açık kaynaklı, reklamsız ve erişilebilir bilişim ve algoritma eğitim ekosistemi (BozkırAI / BozkırEdu)."
+          }
+        ]
+      }
+    </script>
+
+    <!-- Zero-flash theme & boot curtain script -->
+    <style>
+      #boot-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        color: #000000;
+        font-family: 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      #boot-curtain img { filter: invert(1); mix-blend-mode: multiply; }
+      html[data-theme='oled-siyah'] #boot-curtain { background: #000000; color: #ffffff; }
+      html[data-theme='oled-siyah'] #boot-curtain img { filter: none; mix-blend-mode: screen; }
+      html[data-theme='kagit-murekkep'] #boot-curtain { background: #f6f4ee; color: #161513; }
+      html[data-theme='gece-grafit'] #boot-curtain { background: #131417; color: #ededef; }
+      html[data-theme='gece-grafit'] #boot-curtain img { filter: none; mix-blend-mode: screen; }
+      html[data-theme='terminal-yesil'] #boot-curtain { background: #080d0a; color: #d6f9e1; }
+      html[data-theme='terminal-yesil'] #boot-curtain img { filter: none; mix-blend-mode: screen; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('bozkiredu_kod_theme');
+          var valid = ['saf-beyaz','oled-siyah','kagit-murekkep','gece-grafit','terminal-yesil','yuksek-kontrast'];
+          if (t && valid.indexOf(t) !== -1) {
+            document.documentElement.setAttribute('data-theme', t);
+          }
+          if (localStorage.getItem('bozkiredu_kod_low_ram') === 'true') {
+            document.documentElement.setAttribute('data-low-ram', 'true');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="boot-curtain" aria-hidden="true" style="flex-direction: column; gap: 12px;">
+      <img src="/bozkiredu-wordmark.png" alt="" width="150" height="34" style="display: block; border-radius: 4px;" />
+      <span>Kod atölyesi başlatılıyor…</span>
+    </div>
+    <div id="root"></div>
+
+    <noscript>
+      <main style="max-width: 720px; margin: 40px auto; padding: 20px; font-family: system-ui, sans-serif; line-height: 1.6; color: #000; background: #fff; border: 2px solid #000;">
+        <h1>BozkırEdu Kod (kod.bozkiredu.org)</h1>
+        <p>
+          <strong>BozkırEdu Kod</strong>, %100 ücretsiz, reklamsız, sunucusuz ve çevrimdışı çalışabilen tarayıcı içi
+          Python, SQL, Web/JS kodlama ve algoritma atölyesidir.
+        </p>
+        <ul>
+          <li>Python Atölyesi (çevrimdışı motor + isteğe bağlı Pyodide WASM)</li>
+          <li>SQL Laboratuvarı (Okul, Kütüphane, Satış tabloları üzerinde gerçek sorgular)</li>
+          <li>İzole Web / JS Laboratuvarı ve 36 küratörlü MTAL/Lise görevi + Hata Avı modu</li>
+          <li>Bubble Sort, Binary Search ve Döngü/Değişken Adım İzleyici</li>
+        </ul>
+        <p>
+          Uygulamanın etkileşimli kod çalıştırma ortamlarını kullanabilmek için lütfen tarayıcınızda JavaScript’i
+          etkinleştirin.
+        </p>
+        <p><small>Geliştirici: Deniz Çınar Güven (BozkırAI / BozkırEdu) · Lisans: MIT + CC BY-SA 4.0</small></p>
+      </main>
+    </noscript>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

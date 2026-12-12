@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="BozkırEdu Kod">
+  <rect width="128" height="128" rx="14" fill="#000000"/>
+  <rect x="8" y="8" width="112" height="112" rx="8" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M46 44L26 64L46 84M82 44L102 64L82 84M70 36L58 92" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>
