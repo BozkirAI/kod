@@ -207,7 +207,7 @@ export function mapOpenRouterError(status: number, model: string, rawBody?: stri
     ok: false,
     modelUsed: model,
     canSwitchToFreeRouter: model !== DEFAULT_FREE_ROUTER_ID,
-    errorMessage: `OpenRouter isteği başarısız oldu (HTTP ${status}).${rawBody ? ` Detay: ${rawBody.slice(0, 120)}` : ''} Farklı bir ücretsiz model seçebilir veya "Kopyalanabilir Prompt" butonunu kullanabilirsiniz.`
+    errorMessage: `OpenRouter isteği başarısız oldu (HTTP ${status}).${rawBody ? ` Detay: ${rawBody.slice(0, 120)}` : ''} Farklı bir ücretsiz model seçebilir veya "İstemi Kopyala" butonunu kullanabilirsiniz.`
   };
 }
 
@@ -224,7 +224,7 @@ export async function askOpenRouterCoach(
       ok: false,
       modelUsed: chosenModel,
       errorMessage:
-        'OpenRouter API anahtarı girilmedi. Anahtar olmadan da "Kopyalanabilir Prompt" butonunu kullanabilirsiniz.'
+        'OpenRouter API anahtarı girilmedi. Anahtar olmadan da "İstemi Kopyala" butonunu kullanabilirsiniz.'
     };
   }
 
@@ -278,7 +278,7 @@ export async function askOpenRouterCoach(
       modelUsed: chosenModel,
       canSwitchToFreeRouter: chosenModel !== DEFAULT_FREE_ROUTER_ID,
       errorMessage:
-        'Ağ bağlantısı kurulamadı (çevrimdışı olabilirsiniz). Kod çalıştırma ve testler internetsiz devam eder; yapay zeka için "Kopyalanabilir Prompt" butonunu kullanabilirsiniz.'
+        'Ağ bağlantısı kurulamadı (çevrimdışı olabilirsiniz). Kod çalıştırma ve testler internetsiz devam eder; yapay zeka için "İstemi Kopyala" butonunu kullanabilirsiniz.'
     };
   }
 }

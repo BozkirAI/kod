@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { THEMES } from '../data/themes';
 import { exportProgressJson } from '../services/storage';
 import { IconClose } from './Icons';
@@ -26,29 +27,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onResetAll
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const prevFocusRef = useRef<HTMLElement | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>('merge');
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    prevFocusRef.current = document.activeElement as HTMLElement | null;
-    closeBtnRef.current?.focus();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      prevFocusRef.current?.focus?.();
-    };
-  }, [open, onClose]);
+  useDialogA11y(open, dialogRef, closeBtnRef, onClose);
 
   if (!open) return null;
 
@@ -86,7 +71,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal">
+      <div ref={dialogRef} className="modal">
         <div className="panel-header">
           <h2 id="settings-modal-title" className="panel-title">
             Ayarlar, Tema ve Yerel Yedekleme
@@ -215,6 +200,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               </div>
 
+              <label htmlFor="json-import-file" className="sr-only">
+                JSON yedek dosyası seç
+              </label>
               <input
                 ref={fileRef}
                 type="file"

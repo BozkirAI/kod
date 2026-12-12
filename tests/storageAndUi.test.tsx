@@ -71,11 +71,12 @@ describe('Tema, Depolama ve Arayüz Testleri', () => {
       await screen.findByRole('heading', { name: 'Ankaralı Öğrencileri Listele' }, { timeout: 4000 })
     ).toBeInTheDocument();
 
-    // Open AI Coach drawer and verify Escape closes it
+    // Open AI Coach drawer, verify İstemi Kopyala button and Escape closing
     fireEvent.click(screen.getByRole('button', { name: /AI Koç/i }));
     expect(
       await screen.findByText(/BozkırAI Kod Koçu \(OpenRouter BYOK\)/i, {}, { timeout: 4000 })
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /İstemi Kopyala/i })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByText(/BozkırAI Kod Koçu \(OpenRouter BYOK\)/i)).not.toBeInTheDocument();
   });

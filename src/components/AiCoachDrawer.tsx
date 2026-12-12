@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import {
   askOpenRouterCoach,
   buildCopyableSocraticPrompt,
@@ -40,26 +41,10 @@ export const AiCoachDrawer: React.FC<AiCoachDrawerProps> = ({
   const [copyFeedback, setCopyFeedback] = useState('');
   const [showKey, setShowKey] = useState(false);
 
+  const dialogRef = useRef<HTMLElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const prevFocusRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    prevFocusRef.current = document.activeElement as HTMLElement | null;
-    closeBtnRef.current?.focus();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      prevFocusRef.current?.focus?.();
-    };
-  }, [open, onClose]);
+  useDialogA11y(open, dialogRef, closeBtnRef, onClose);
 
   if (!open) return null;
 
@@ -152,7 +137,7 @@ export const AiCoachDrawer: React.FC<AiCoachDrawerProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="drawer">
+      <aside ref={dialogRef} className="drawer">
         <div className="panel-header">
           <div>
             <h2 id="coach-drawer-title" className="panel-title">
@@ -265,7 +250,7 @@ export const AiCoachDrawer: React.FC<AiCoachDrawerProps> = ({
             </button>
             <button type="button" className="btn" onClick={handleCopyPrompt}>
               <IconCopy size={14} />
-              Kopyalanabilir Prompt
+              İstemi Kopyala
             </button>
           </div>
 
@@ -296,7 +281,7 @@ export const AiCoachDrawer: React.FC<AiCoachDrawerProps> = ({
                 <strong style={{ fontSize: 'var(--text-sm)' }}>Aktif kodunuz bağlama hazır</strong>
                 <p>
                   Editördeki kodunuz ve son hata çıktınız otomatik eklenir. API anahtarınız yoksa bile{' '}
-                  <strong>Kopyalanabilir Prompt</strong> ile tek tıkla kopyalayabilirsiniz.
+                  <strong>İstemi Kopyala</strong> butonuyla tek tıkla kopyalayabilirsiniz.
                 </p>
               </div>
             )}

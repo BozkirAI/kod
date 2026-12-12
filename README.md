@@ -1,41 +1,40 @@
-# BozkırEdu Kod (`kod.bozkiredu.org`)
+# BozkırEdu Kod
 
-BozkırEdu ekosistemi için geliştirilmiş **%100 ücretsiz, reklamsız, sunucusuz ve çevrimdışı (PWA)** çalışabilen tarayıcı içi interaktif **Python, SQL, Web/JS kodlama ve algoritma atölyesi**.
+[![Site](https://img.shields.io/badge/Site-kod.bozkiredu.org-000000?style=flat-square)](https://kod.bozkiredu.org/)
+[![Lisans](https://img.shields.io/badge/Lisans-MIT%20%2B%20CC%20BY--SA%204.0-000000?style=flat-square)](LICENSE)
+[![Çevrimdışı](https://img.shields.io/badge/PWA-%C3%87evrimd%C4%B1%C5%9F%C4%B1%20Haz%C4%B1r-115e2a?style=flat-square)](public/manifest.webmanifest)
+[![Başlangıç JS](https://img.shields.io/badge/JS%20Gzip-%3C%2065%20kB-000000?style=flat-square)](scripts/check-budget.mjs)
 
-- **Geliştirici:** Deniz Çınar Güven (BozkırAI / BozkırEdu)
-- **Hedef Alan Adı:** [https://kod.bozkiredu.org/](https://kod.bozkiredu.org/)
-- **Kod Lisansı:** MIT
-- **Görev / Müfredat İçerik Lisansı:** CC BY-SA 4.0
+BozkırEdu Kod, tarayıcı içinde internetsiz çalışabilen ücretsiz, reklamsız ve sunucusuz bir Python, SQL, Web/JS kodlama ve algoritma atölyesidir. Deniz Çınar Güven (BozkırAI / BozkırEdu) tarafından MTAL Bilişim ve lise algoritma öğrencileri için geliştirilmiştir.
 
-## Öne Çıkan Özellikler
+![BozkırEdu Kod 960x540 Canlı Demo](docs/assets/demo.gif)
 
-1. **%100 Çevrimdışı & Sıfır Üyelik (Konuk Modu):**
-   - Hesap, sunucu veya takipçi yoktur. İsteğe bağlı ad/okul bilgisi ve tüm görev ilerlemeleri tarayıcı içinde `localStorage` + `IndexedDB` ikilisinde saklanır.
-   - Tek `.json` dosyasıyla dışa aktarım ve **Birleştir (Merge)** / **Üzerine Yaz (Overwrite)** içe aktarım desteği bulunur.
+## Neler İçerir?
 
-2. **3 Gerçek Tarayıcı İçi Çalışma Ortamı (Sandbox):**
-   - **Python Atölyesi:** Yerleşik çevrimdışı TypeScript Python yorumlayıcısı (değişken tablosu + standart çıktı + satır numaralı Türkçe hata mesajları) ve çevrimiçiyken isteğe bağlı lazy-loaded **Pyodide WASM** desteği.
-   - **SQL Laboratuvarı:** Sıfır ağ bağımlılıklı, deterministik yerleşik SQL motoru (`SELECT`, `DISTINCT`, `WHERE`, `LIKE`, `IN`, `BETWEEN`, `INNER/LEFT JOIN`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `INSERT/UPDATE/DELETE`) + **Okul**, **Kütüphane** ve **Satış** örnek tabloları.
-   - **Web / JS Laboratuvarı:** `sandbox="allow-scripts"` izole `iframe` (`srcDoc`) canlı önizleme + `postMessage` konsol/hata yakalama.
+### Sıfır Üyelik ve Yerel Kayıt
+Uygulama doğrudan konuk modunda açılır; ad ve okul bilgisi isteğe bağlıdır. Çözülen görevler, Hata Avı kayıtları ve kod taslakları cihazınızda (`localStorage` ve `IndexedDB`) tutulur. Tüm ilerlemeyi tek bir `.json` dosyasına aktarabilir, başka bir bilgisayara **Birleştir** veya **Üzerine Yaz** seçeneğiyle taşıyabilirsiniz.
 
-3. **36 Küratörlü Görev + "Hata Avı" Modu:**
-   - MTAL Bilişim Teknolojileri ve lise algoritma müfredatıyla uyumlu **12 Python + 12 SQL + 12 JS/Algoritma** görevi (Kolay / Orta / Zor).
-   - Otomatik birim test çalıştırıcı (Beklenen vs Gerçek çıktı), 3 kademeli ipucu açıcı ve her görev için bozuk kod bulup düzeltme (**Hata Avı**) modu.
+### Üç Tarayıcı İçi Çalışma Ortamı
+- **Python Atölyesi:** Yerleşik çevrimdışı Python yorumlayıcısı standart çıktıyı, değişken tablosunu ve satır numaralı Türkçe hata mesajlarını üretir. İnternet varken isterseniz lazy yüklenen Pyodide WASM motorunu açabilirsiniz.
+- **SQL Laboratuvarı:** Sıfır ağ bağımlılığıyla çalışan yerleşik JS SQL motoru, hazır **Okul**, **Kütüphane** ve **Satış** tabloları üzerinde `SELECT`, `DISTINCT`, `WHERE`, `LIKE`, `IN`, `BETWEEN`, `INNER JOIN`, `LEFT JOIN`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `INSERT`, `UPDATE` ve `DELETE` sorgularını çalıştırır.
+- **Web / JS Laboratuvarı:** İzole `iframe` (`sandbox="allow-scripts"`) içinde HTML, CSS ve JavaScript önizlemesini ve konsol çıktılarını birlikte gösterir.
 
-4. **Algoritma Görselleştirici:**
-   - **Bubble Sort**, **Binary Search** ve **Döngü / Değişken Adım İzleyici** (İleri / Geri / Oynat / Duraklat / Hız kontrolü).
+### 36 Küratörlü Görev, Hata Avı ve Görselleştirici
+- **36 Görev:** Python (12), SQL (12) ve JS/Algoritma (12) alanlarında Kolay, Orta ve Zor seviyelerde hazırlanmış Türkçe problemler, otomatik birim testleri ve 3 kademeli ipuçları içerir.
+- **Hata Avı Modu:** Her görevde bilerek bozulmuş bir kod sürümü yer alır; amaç hatanın satırını bulup tüm testleri yeniden geçirmektir.
+- **Algoritma Görselleştirici:** Bubble Sort, Binary Search ve Döngü/Değişken Adım İzleyici üzerinde ileri, geri, oynat ve hız kontrolleriyle her adımı izlemenizi sağlar.
 
-5. **Ücretsiz OpenRouter BYOK — "BozkırAI Kod Koçu":**
-   - API anahtarı (`sk-or-v1-...`) yalnızca kullanıcının tarayıcısında (`localStorage`) tutulur.
-   - Varsayılan ücretsiz modeller (`openrouter/free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3.5-lightning:free`), canlı `:free` model yenileme ve özel model ID alanı.
-   - **Sokratik Öğretmen:** Doğrudan tam çözüm kodu vermez; hatanın satırını ve mantığını 2–3 kısa Türkçe adımda açıklar.
-   - API anahtarı olmadan da tek tıkla **Kopyalanabilir Prompt** üretir.
+### Ücretsiz OpenRouter BYOK (BozkırAI Kod Koçu)
+- OpenRouter API anahtarınız (`sk-or-v1-...`) yalnızca kendi tarayıcınızda (`localStorage`) kalır, hiçbir sunucuya gönderilmez.
+- Varsayılan model `openrouter/free` olarak gelir. Listede `nvidia/nemotron-3-ultra-550b-a55b:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free` ve `nvidia/nemotron-3.5-lightning:free` hazır bulunur; dilerseniz `openrouter.ai/api/v1/models` üzerinden aktif `:free` modelleri canlı yenileyebilir veya özel model kimliği yazabilirsiniz.
+- Koç tam çözüm kodu vermez; hatanın hangi satırda ve hangi mantıkta olduğunu 2–3 kısa Türkçe adımda açıklayıp yönlendirir.
+- API anahtarı girmeden de **İstemi Kopyala** düğmesiyle kodunuzu ve hata çıktınızı tek tıkla panoya kopyalayabilirsiniz.
 
-6. **Tasarım ve Performans Bütçesi:**
-   - Saf Beyaz (`#FFFFFF`), OLED Siyah (`#000000`), Kâğıt & Mürekkep, Gece Grafit, Terminal ve Yüksek Kontrast olmak üzere **6 hazır tema** + tek tıkla **Animasyonsuz / Düşük RAM** modu.
-   - Sıfır harici UI/chart kütüphanesi, sıfır harici font isteği, başlangıç JS gzip `< 65 kB` ve CSS gzip `< 20 kB`.
+### Tasarım, Temalar ve Performans
+- **6 Tema ve Düşük RAM Modu:** Saf Beyaz (`#FFFFFF`), OLED Siyah (`#000000`), Kâğıt & Mürekkep, Gece Grafit, Terminal ve Yüksek Kontrast temalarıyla gelir. Tek tıkla Animasyonsuz / Düşük RAM modu animasyonları ve cam efektlerini kapatır.
+- **Hafif Mimari:** Harici UI veya grafik kütüphanesi içermez. Yerel `Plus Jakarta Sans Variable` ve `JetBrains Mono Variable` `.woff2` fontlarıyla çevrimdışı çalışır; başlangıç JS gzip boyutu 65 kB, CSS gzip boyutu 20 kB altındadır.
 
-## Komutlar
+## Kurulum ve Doğrulama Komutları
 
 ```bash
 npm install
@@ -48,5 +47,5 @@ npm run check:budget  # Başlangıç JS/CSS gzip bütçe kontrolü
 
 ## Lisans
 
-- **Kaynak Kod:** MIT Lisansı © 2026 Deniz Çınar Güven (BozkırAI / BozkırEdu).
+- **Kaynak Kod:** [MIT Lisansı](LICENSE) © 2026 Deniz Çınar Güven (BozkırAI / BozkırEdu).
 - **Görev ve Müfredat İçerikleri (`src/data/tasks*.ts`):** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).

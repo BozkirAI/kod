@@ -73,6 +73,6 @@ describe('OpenRouter BYOK Kod Koçu Yardımcıları', () => {
       code: 'SELECT * FROM ogrenciler;'
     });
     expect(res.ok).toBe(false);
-    expect(res.errorMessage).toContain('Kopyalanabilir Prompt');
+    expect(res.errorMessage).toContain('İstemi Kopyala');
   });
 });
