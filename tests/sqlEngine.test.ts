@@ -76,4 +76,24 @@ describe('Offline SQL Motoru', () => {
     expect(res.ok).toBe(false);
     expect(res.error).toContain('bulunamadı');
   });
+
+  it('trace: true ile SQL yürütme planı aşamalarını kaydeder', () => {
+    const db = new SqlDatabase();
+    const res = db.execute(
+      "SELECT o.ad, n.puan FROM notlar n INNER JOIN ogrenciler o ON n.ogrenci_id = o.id WHERE n.puan >= 90 ORDER BY n.puan DESC LIMIT 2;",
+      { trace: true }
+    );
+    expect(res.ok).toBe(true);
+    expect(res.trace?.map((s) => s.stage)).toEqual([
+      'FROM',
+      'INNER JOIN',
+      'WHERE',
+      'SELECT',
+      'ORDER BY',
+      'LIMIT'
+    ]);
+    expect(res.trace?.[0].rowCount).toBe(12);
+    expect(res.trace?.[2].rowCount).toBe(4);
+    expect(res.trace?.[5].rowCount).toBe(2);
+  });
 });

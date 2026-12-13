@@ -22,13 +22,14 @@ BozkırEdu Kod, tarayıcı içinde internetsiz çalışabilen ücretsiz, reklams
 Uygulama doğrudan konuk modunda açılır; ad ve okul bilgisi isteğe bağlıdır. Çözülen görevler, Hata Avı kayıtları ve kod taslakları cihazınızda (`localStorage` ve `IndexedDB`) tutulur. Tüm ilerlemeyi tek bir `.json` dosyasına aktarabilir, başka bir bilgisayara **Birleştir** veya **Üzerine Yaz** seçeneğiyle taşıyabilirsiniz.
 
 ### Üç Tarayıcı İçi Çalışma Ortamı
-- **Python Atölyesi:** Yerleşik çevrimdışı Python yorumlayıcısı standart çıktıyı, değişken tablosunu ve satır numaralı Türkçe hata mesajlarını üretir. İnternet varken isterseniz lazy yüklenen Pyodide WASM motorunu açabilirsiniz.
-- **SQL Laboratuvarı:** Sıfır ağ bağımlılığıyla çalışan yerleşik JS SQL motoru, hazır **Okul**, **Kütüphane** ve **Satış** tabloları üzerinde `SELECT`, `DISTINCT`, `WHERE`, `LIKE`, `IN`, `BETWEEN`, `INNER JOIN`, `LEFT JOIN`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `INSERT`, `UPDATE` ve `DELETE` sorgularını çalıştırır.
-- **Web / JS Laboratuvarı:** İzole `iframe` (`sandbox="allow-scripts"`) içinde HTML, CSS ve JavaScript önizlemesini ve konsol çıktılarını birlikte gösterir.
+- **Python Atölyesi:** Yerleşik çevrimdışı Python yorumlayıcısı standart çıktıyı, değişken tablosunu, `Girdi (stdin)` kutusuyla `input()` çağrılarını ve satır numaralı Türkçe hata mesajlarını üretir. **Adım İzle** özelliği kodunuzu satır satır çalıştırıp `Adımlar` sekmesinde `Geri / Oynat / İleri` kontrolleriyle değişken değişimlerini gösterir. İnternet varken isterseniz lazy yüklenen Pyodide WASM motorunu açabilirsiniz.
+- **SQL Laboratuvarı:** Sıfır ağ bağımlılığıyla çalışan yerleşik JS SQL motoru, hazır **Okul**, **Kütüphane** ve **Satış** tabloları üzerinde `SELECT`, `DISTINCT`, `WHERE`, `LIKE`, `IN`, `BETWEEN`, `INNER JOIN`, `LEFT JOIN`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `INSERT`, `UPDATE` ve `DELETE` sorgularını çalıştırır. Yan panelde etkileşimli **ER Şeması** (PK/FK ilişkileri), çıktı panelinde ise **Yürütme Planı** (`FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → DISTINCT → LIMIT` aşamaları) bulunur.
+- **Web / JS Laboratuvarı:** İzole `iframe` (`sandbox="allow-scripts"`) içinde HTML, CSS ve JavaScript önizlemesini ve konsol çıktılarını birlikte gösterir; **HTML İndir** düğmesiyle çalışmayı tek `.html` dosyası olarak dışa aktarır.
 
-### 36 Küratörlü Görev, Hata Avı ve Görselleştirici
-- **36 Görev:** Python (12), SQL (12) ve JS/Algoritma (12) alanlarında Kolay, Orta ve Zor seviyelerde hazırlanmış Türkçe problemler, otomatik birim testleri ve 3 kademeli ipuçları içerir.
+### 36 Küratörlü Görev, Hata Avı, Özel Görev QR ve Görselleştirici
+- **36 Görev ve Kapanabilir Yan Panel:** Python (12), SQL (12) ve JS/Algoritma (12) alanlarında Kolay, Orta ve Zor seviyelerde hazırlanmış Türkçe problemler, otomatik birim testleri ve 3 kademeli ipuçları içerir. Görev/şema yan paneli daraltılıp açılabilir ve tercihiniz yerel olarak saklanır.
 - **Hata Avı Modu:** Her görevde bilerek bozulmuş bir kod sürümü yer alır; amaç hatanın satırını bulup tüm testleri yeniden geçirmektir.
+- **Öğretmen Özel Görev (`#ozel=` + QR Kod) ve Derin Bağlantı:** Herhangi bir sunucuya ihtiyaç duymadan kendi görevinizi hazırlayıp `#ozel=` bağlantısına ve yerel olarak çizilen SVG QR koda dönüştürebilirsiniz. `?ortam=sql&gorev=sql-05&hataAvi=1` gibi bağlantılarla da doğrudan ilgili görev açılır.
 - **Algoritma Görselleştirici:** Bubble Sort, Binary Search ve Döngü/Değişken Adım İzleyici üzerinde ileri, geri, oynat ve hız kontrolleriyle her adımı izlemenizi sağlar.
 
 ### Ücretsiz OpenRouter BYOK (BozkırAI Kod Koçu)

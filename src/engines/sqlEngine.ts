@@ -1,4 +1,4 @@
-import type { SqlRow, SqlRunResult, SqlValue } from '../types';
+import type { SqlRow, SqlRunResult, SqlTraceStage, SqlValue } from '../types';
 import { createInitialSqlTables } from './sqlDataset';
 
 type TokenType = 'keyword' | 'ident' | 'number' | 'string' | 'op' | 'punct' | 'eof';
@@ -882,7 +882,7 @@ export class SqlDatabase {
     return counts;
   }
 
-  execute(sql: string): SqlRunResult {
+  execute(sql: string, options?: { trace?: boolean }): SqlRunResult {
     const start = performance.now();
     try {
       const trimmed = sql.trim();
@@ -899,7 +899,7 @@ export class SqlDatabase {
       const stmt = new SqlParser(tokens).parse();
 
       if (stmt.kind === 'select') {
-        const res = this.execSelect(stmt);
+        const res = this.execSelect(stmt, Boolean(options?.trace));
         return { ...res, durationMs: Math.round((performance.now() - start) * 100) / 100 };
       }
       if (stmt.kind === 'insert') {
@@ -933,9 +933,40 @@ export class SqlDatabase {
     return tbl;
   }
 
-  private execSelect(stmt: SelectStmt): Omit<SqlRunResult, 'durationMs'> {
+  private flattenScopedRow(r: ScopedRow): SqlRow {
+    const out: SqlRow = {};
+    for (const alias of r.order) {
+      const src = r.sources[alias];
+      if (!src) continue;
+      for (const [k, v] of Object.entries(src)) {
+        const key = out[k] !== undefined ? `${alias}.${k}` : k;
+        out[key] = v;
+      }
+    }
+    return out;
+  }
+
+  private captureScopedStage(
+    trace: SqlTraceStage[],
+    stage: string,
+    detail: string,
+    scoped: ScopedRow[]
+  ): void {
+    const sample = scoped.slice(0, 4).map((r) => this.flattenScopedRow(r));
+    const columns = sample[0] ? Object.keys(sample[0]) : [];
+    trace.push({
+      stage,
+      detail,
+      rowCount: scoped.length,
+      columns,
+      sampleRows: sample
+    });
+  }
+
+  private execSelect(stmt: SelectStmt, captureTrace = false): Omit<SqlRunResult, 'durationMs'> {
     let scopedRows: ScopedRow[] = [];
     const tableOrder: string[] = [];
+    const trace: SqlTraceStage[] = [];
 
     if (stmt.from) {
       const baseRows = this.getTableOrThrow(stmt.from.table);
@@ -944,6 +975,9 @@ export class SqlDatabase {
         sources: { [stmt.from!.alias]: r },
         order: [...tableOrder]
       }));
+      if (captureTrace) {
+        this.captureScopedStage(trace, 'FROM', `Ana tablo: ${stmt.from.table}`, scopedRows);
+      }
 
       for (const join of stmt.joins) {
         const rightRows = this.getTableOrThrow(join.ref.table);
@@ -971,6 +1005,14 @@ export class SqlDatabase {
         }
         tableOrder.push(join.ref.alias);
         scopedRows = nextScoped;
+        if (captureTrace) {
+          this.captureScopedStage(
+            trace,
+            `${join.type} JOIN`,
+            `${join.ref.table} birleştirildi`,
+            scopedRows
+          );
+        }
       }
     } else {
       scopedRows = [{ sources: {}, order: [] }];
@@ -978,7 +1020,16 @@ export class SqlDatabase {
 
     // WHERE
     if (stmt.where) {
+      const before = scopedRows.length;
       scopedRows = scopedRows.filter((r) => isTruthy(evalExpr(stmt.where!, r)));
+      if (captureTrace) {
+        this.captureScopedStage(
+          trace,
+          'WHERE',
+          `Satırlar filtrelendi (${before} → ${scopedRows.length})`,
+          scopedRows
+        );
+      }
     }
 
     const hasAggregate =
@@ -1048,6 +1099,7 @@ export class SqlDatabase {
         }
       }
 
+      const preHavingCount = groups.size;
       for (const grp of groups.values()) {
         if (grp.length === 0 && stmt.groupBy.length > 0) continue;
         const rep = grp[0] ?? { sources: {}, order: tableOrder };
@@ -1055,6 +1107,26 @@ export class SqlDatabase {
           continue;
         }
         entries.push(projectGroup(rep, grp));
+      }
+      if (captureTrace) {
+        if (stmt.groupBy.length > 0) {
+          trace.push({
+            stage: 'GROUP BY',
+            detail: `${preHavingCount} grup oluşturuldu`,
+            rowCount: preHavingCount,
+            columns: columnSet,
+            sampleRows: entries.slice(0, 4).map((e) => e.outputRow)
+          });
+        }
+        if (stmt.having) {
+          trace.push({
+            stage: 'HAVING',
+            detail: `Grup filtresi (${preHavingCount} → ${entries.length})`,
+            rowCount: entries.length,
+            columns: columnSet,
+            sampleRows: entries.slice(0, 4).map((e) => e.outputRow)
+          });
+        }
       }
     } else {
       for (const r of scopedRows) {
@@ -1076,6 +1148,16 @@ export class SqlDatabase {
       }
     }
 
+    if (captureTrace) {
+      trace.push({
+        stage: 'SELECT',
+        detail: `${columnSet.length} sütun seçildi`,
+        rowCount: entries.length,
+        columns: columnSet,
+        sampleRows: entries.slice(0, 4).map((e) => e.outputRow)
+      });
+    }
+
     // ORDER BY
     if (stmt.orderBy.length > 0) {
       entries.sort((a, b) => {
@@ -1087,12 +1169,22 @@ export class SqlDatabase {
         }
         return 0;
       });
+      if (captureTrace) {
+        trace.push({
+          stage: 'ORDER BY',
+          detail: `${stmt.orderBy.map((o) => o.dir).join(', ')} sıralaması`,
+          rowCount: entries.length,
+          columns: columnSet,
+          sampleRows: entries.slice(0, 4).map((e) => e.outputRow)
+        });
+      }
     }
 
     let rows = entries.map((e) => e.outputRow);
 
     // DISTINCT
     if (stmt.distinct) {
+      const before = rows.length;
       const seen = new Set<string>();
       rows = rows.filter((r) => {
         const key = JSON.stringify(columnSet.map((c) => r[c] ?? null));
@@ -1100,17 +1192,35 @@ export class SqlDatabase {
         seen.add(key);
         return true;
       });
+      if (captureTrace) {
+        trace.push({
+          stage: 'DISTINCT',
+          detail: `Tekrarlar temizlendi (${before} → ${rows.length})`,
+          rowCount: rows.length,
+          columns: columnSet,
+          sampleRows: rows.slice(0, 4)
+        });
+      }
     }
 
     // OFFSET & LIMIT
     const offset = stmt.offset ?? 0;
     if (stmt.limit !== undefined) {
       rows = rows.slice(offset, offset + stmt.limit);
+      if (captureTrace) {
+        trace.push({
+          stage: 'LIMIT',
+          detail: `En fazla ${stmt.limit} satır alındı`,
+          rowCount: rows.length,
+          columns: columnSet,
+          sampleRows: rows.slice(0, 4)
+        });
+      }
     } else if (offset > 0) {
       rows = rows.slice(offset);
     }
 
-    return { ok: true, columns: columnSet, rows };
+    return { ok: true, columns: columnSet, rows, trace: captureTrace ? trace : undefined };
   }
 
   private execInsert(stmt: InsertStmt): Omit<SqlRunResult, 'durationMs'> {

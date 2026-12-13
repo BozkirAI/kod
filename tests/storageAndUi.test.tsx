@@ -79,5 +79,22 @@ describe('Tema, Depolama ve Arayüz Testleri', () => {
     expect(screen.getByRole('button', { name: /İstemi Kopyala/i })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByText(/BozkırAI Kod Koçu \(OpenRouter BYOK\)/i)).not.toBeInTheDocument();
+
+    // Collapse & re-expand left sidebar
+    const collapseBtn = screen.getByRole('button', { name: 'Yan paneli daralt' });
+    fireEvent.click(collapseBtn);
+    expect(screen.queryByRole('complementary', { name: 'Görevler ve Tablo Şeması' })).not.toBeInTheDocument();
+    const expandBtn = screen.getByRole('button', { name: 'Görev Paneli' });
+    fireEvent.click(expandBtn);
+    expect(screen.getByRole('complementary', { name: 'Görevler ve Tablo Şeması' })).toBeInTheDocument();
+  });
+
+  it('deep-link parametreleriyle (?ortam=sql&gorev=sql-05&hataAvi=1) doğrudan ilgili görevi açar', async () => {
+    window.history.replaceState(null, '', '/?ortam=sql&gorev=sql-05&hataAvi=1');
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { name: 'Sınıflara Göre Öğrenci Sayısı' }, { timeout: 4000 })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Hata Avı Görevi:/i)).toBeInTheDocument();
   });
 });

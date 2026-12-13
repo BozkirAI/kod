@@ -140,3 +140,26 @@ export const IconCpu: React.FC<IconProps> = ({ size = 16, className }) => (
     <path d="M6.5 2V4.5M9.5 2V4.5M6.5 11.5V14M9.5 11.5V14M2 6.5H4.5M2 9.5H4.5M11.5 6.5H14M11.5 9.5H14" />
   </svg>
 );
+
+export const IconSidebar: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseProps(size, className)}>
+    <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+    <path d="M6 2.5V13.5" />
+  </svg>
+);
+
+export const IconStep: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M3 4.5H9.5M3 8H13M3 11.5H9.5" />
+    <circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IconQr: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseProps(size, className)}>
+    <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="0.6" />
+    <rect x="9" y="2.5" width="4.5" height="4.5" rx="0.6" />
+    <rect x="2.5" y="9" width="4.5" height="4.5" rx="0.6" />
+    <path d="M9.5 9.5H11V11H9.5ZM12 9.5H13.5V13.5H9.5V12" />
+  </svg>
+);

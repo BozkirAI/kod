@@ -28,12 +28,22 @@ export interface PythonVariable {
   value: string;
 }
 
+export interface PythonTraceFrame {
+  step: number;
+  line: number;
+  scope: string;
+  variables: PythonVariable[];
+  stdout: string;
+  note: string;
+}
+
 export interface PythonRunResult {
   ok: boolean;
   stdout: string;
   error?: string;
   errorLine?: number;
   variables: PythonVariable[];
+  trace?: PythonTraceFrame[];
   engine: 'offline' | 'pyodide';
   durationMs: number;
 }
@@ -48,6 +58,14 @@ export interface SqlTableSchema {
   columns: { name: string; type: string; pk?: boolean; fk?: string }[];
 }
 
+export interface SqlTraceStage {
+  stage: string;
+  detail: string;
+  rowCount: number;
+  columns: string[];
+  sampleRows: SqlRow[];
+}
+
 export interface SqlRunResult {
   ok: boolean;
   columns: string[];
@@ -55,6 +73,7 @@ export interface SqlRunResult {
   affectedRows?: number;
   message?: string;
   error?: string;
+  trace?: SqlTraceStage[];
   durationMs: number;
 }
 
@@ -142,6 +161,7 @@ export interface StoredProgress {
   profile: GuestProfile;
   theme: ThemeId;
   lowRam: boolean;
+  sidebarCollapsed?: boolean;
   completedTaskIds: string[];
   completedBugHuntIds: string[];
   drafts: Record<string, string>;

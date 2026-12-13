@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'rea
 import { applyThemeToDocument, THEMES } from './data/themes';
 import { buildWebSandboxSrcDoc, runJsCodeIsolated, SANDBOX_MSG_TYPE } from './engines/jsRunner';
 import type { SqlDatabase } from './engines/sqlEngine';
+import { decodeCustomTask } from './services/customTaskCodec';
 import {
   createDefaultProgress,
   hydrateProgressFromIndexedDb,
@@ -31,6 +32,7 @@ const AtelierWorkbench = lazy(() => import('./components/AtelierWorkbench'));
 const AlgorithmVisualizer = lazy(() => import('./components/AlgorithmVisualizer'));
 const AiCoachDrawer = lazy(() => import('./components/AiCoachDrawer'));
 const SettingsModal = lazy(() => import('./components/SettingsModal'));
+const CustomTaskModal = lazy(() => import('./components/CustomTaskModal'));
 
 const TRACK_LABELS: Record<TrackId, string> = {
   python: 'Python',
@@ -38,20 +40,59 @@ const TRACK_LABELS: Record<TrackId, string> = {
   js: 'Web / JS'
 };
 
-function readInitialRoute(): { view: ActiveView; track: TrackId } {
-  if (typeof window === 'undefined') return { view: 'landing', track: 'python' };
+interface InitialRoute {
+  view: ActiveView;
+  track: TrackId;
+  taskId: string | null;
+  bugHunt: boolean;
+  customTask: CurriculumTask | null;
+}
+
+function readInitialRoute(): InitialRoute {
+  if (typeof window === 'undefined') {
+    return { view: 'landing', track: 'python', taskId: null, bugHunt: false, customTask: null };
+  }
   const params = new URLSearchParams(window.location.search);
+  const hash = window.location.hash || '';
+  const customMatch = /ozel=([^&]+)/.exec(hash) || (params.get('ozel') ? [null, params.get('ozel')!] : null);
+  const customTask = customMatch?.[1] ? decodeCustomTask(customMatch[1]) : null;
+
+  if (customTask) {
+    return {
+      view: 'atelier',
+      track: customTask.track,
+      taskId: customTask.id,
+      bugHunt: params.get('hataAvi') === '1',
+      customTask
+    };
+  }
+
   const rawView = params.get('sayfa');
   const rawTrack = params.get('ortam');
+  const rawTask = params.get('gorev');
+  const inferredViewFromTask = rawTask ? 'atelier' : 'landing';
   const view: ActiveView =
     rawView === 'atolye'
       ? 'atelier'
       : rawView === 'gorsellestirici'
         ? 'visualizer'
-        : 'landing';
+        : inferredViewFromTask;
   const track: TrackId =
-    rawTrack === 'sql' || rawTrack === 'js' || rawTrack === 'python' ? rawTrack : 'python';
-  return { view, track };
+    rawTrack === 'sql' || rawTrack === 'js' || rawTrack === 'python'
+      ? rawTrack
+      : rawTask?.startsWith('sql-')
+        ? 'sql'
+        : rawTask?.startsWith('js-')
+          ? 'js'
+          : 'python';
+
+  return {
+    view,
+    track,
+    taskId: rawTask,
+    bugHunt: params.get('hataAvi') === '1',
+    customTask: null
+  };
 }
 
 export const App: React.FC = () => {
@@ -59,20 +100,22 @@ export const App: React.FC = () => {
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgressSync());
   const [openRouterKey, setOpenRouterKey] = useState<string>(() => loadOpenRouterKey());
   const [allTasks, setAllTasks] = useState<CurriculumTask[]>([]);
+  const [customTask, setCustomTask] = useState<CurriculumTask | null>(initialRoute.customTask);
 
   const [activeView, setActiveView] = useState<ActiveView>(initialRoute.view);
   const [track, setTrack] = useState<TrackId>(initialRoute.track);
   const [workspaceMode, setWorkspaceMode] = useState<'task' | 'sandbox'>('task');
-  const [bugHuntMode, setBugHuntMode] = useState<boolean>(false);
+  const [bugHuntMode, setBugHuntMode] = useState<boolean>(initialRoute.bugHunt);
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | Difficulty>('all');
   const [sidebarTab, setSidebarTab] = useState<'tasks' | 'schema'>('tasks');
   const [webTab, setWebTab] = useState<'html' | 'css' | 'js'>('js');
-  const [outputTab, setOutputTab] = useState<'output' | 'tests'>('output');
+  const [outputTab, setOutputTab] = useState<'output' | 'tests' | 'trace'>('output');
 
-  const [selectedTaskId, setSelectedTaskId] = useState<string>('py-01');
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(initialRoute.taskId || 'py-01');
   const [revealedHints, setRevealedHints] = useState<number>(0);
 
   const [preferPyodide, setPreferPyodide] = useState<boolean>(false);
+  const [stdinText, setStdinText] = useState<string>('');
   const [running, setRunning] = useState<boolean>(false);
   const [pythonResult, setPythonResult] = useState<PythonRunResult | null>(null);
 
@@ -87,8 +130,9 @@ export const App: React.FC = () => {
   const [taskEval, setTaskEval] = useState<TaskEvaluationResult | null>(null);
   const [coachOpen, setCoachOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [customModalOpen, setCustomModalOpen] = useState<boolean>(false);
 
-  // Sync URL query params and document.title with active view/track
+  // Sync URL query params (sayfa, ortam, gorev, hataAvi) and document.title
   useEffect(() => {
     const viewParam =
       activeView === 'atelier'
@@ -109,16 +153,30 @@ export const App: React.FC = () => {
       if (activeView === 'landing') {
         url.searchParams.delete('sayfa');
         url.searchParams.delete('ortam');
+        url.searchParams.delete('gorev');
+        url.searchParams.delete('hataAvi');
       } else {
         url.searchParams.set('sayfa', viewParam);
-        if (activeView === 'atelier') url.searchParams.set('ortam', track);
-        else url.searchParams.delete('ortam');
+        if (activeView === 'atelier') {
+          url.searchParams.set('ortam', track);
+          if (workspaceMode === 'task' && selectedTaskId && !selectedTaskId.startsWith('ozel-')) {
+            url.searchParams.set('gorev', selectedTaskId);
+          } else {
+            url.searchParams.delete('gorev');
+          }
+          if (bugHuntMode) url.searchParams.set('hataAvi', '1');
+          else url.searchParams.delete('hataAvi');
+        } else {
+          url.searchParams.delete('ortam');
+          url.searchParams.delete('gorev');
+          url.searchParams.delete('hataAvi');
+        }
       }
       window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     } catch {
       // ignore restricted history environments
     }
-  }, [activeView, track]);
+  }, [activeView, track, workspaceMode, selectedTaskId, bugHuntMode]);
 
   // Lazy-load 36 curated curriculum tasks when entering Atelier
   useEffect(() => {
@@ -132,6 +190,11 @@ export const App: React.FC = () => {
       active = false;
     };
   }, [activeView, allTasks.length]);
+
+  const combinedTasks = useMemo(() => {
+    if (!customTask) return allTasks;
+    return [customTask, ...allTasks];
+  }, [customTask, allTasks]);
 
   const ensureSqlDb = async (): Promise<SqlDatabase> => {
     if (!sqlDbRef.current) {
@@ -200,17 +263,17 @@ export const App: React.FC = () => {
   }, [webRunId]);
 
   const filteredTasks = useMemo(() => {
-    return allTasks.filter(
+    return combinedTasks.filter(
       (t) => t.track === track && (difficultyFilter === 'all' || t.difficulty === difficultyFilter)
     );
-  }, [allTasks, track, difficultyFilter]);
+  }, [combinedTasks, track, difficultyFilter]);
 
   const activeTask: CurriculumTask | null = useMemo(() => {
-    if (allTasks.length === 0) return null;
-    const found = allTasks.find((t) => t.id === selectedTaskId);
+    if (combinedTasks.length === 0) return null;
+    const found = combinedTasks.find((t) => t.id === selectedTaskId);
     if (found && found.track === track) return found;
-    return allTasks.find((t) => t.track === track) ?? allTasks[0];
-  }, [allTasks, selectedTaskId, track]);
+    return combinedTasks.find((t) => t.track === track) ?? combinedTasks[0];
+  }, [combinedTasks, selectedTaskId, track]);
 
   const draftKey = activeTask ? `${activeTask.id}:${bugHuntMode ? 'bug' : 'std'}` : '';
 
@@ -253,7 +316,7 @@ export const App: React.FC = () => {
     setTaskEval(null);
     setRevealedHints(0);
     setOutputTab('output');
-    const firstOfTrack = allTasks.find((t) => t.track === nextTrack);
+    const firstOfTrack = combinedTasks.find((t) => t.track === nextTrack);
     if (firstOfTrack) setSelectedTaskId(firstOfTrack.id);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -288,12 +351,17 @@ export const App: React.FC = () => {
     }
   };
 
+  const stdinLines = useMemo(
+    () => (stdinText ? stdinText.replace(/\r\n/g, '\n').split('\n') : []),
+    [stdinText]
+  );
+
   const handleRun = async () => {
     setOutputTab('output');
     if (track === 'python') {
       setRunning(true);
       const { runPythonCode } = await import('./engines/pythonEngine');
-      const res = await runPythonCode(activeCode, { preferPyodide });
+      const res = await runPythonCode(activeCode, { preferPyodide, stdinLines });
       setPythonResult(res);
       setRunning(false);
     } else if (track === 'sql') {
@@ -324,6 +392,25 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleTraceRun = async () => {
+    if (track === 'python') {
+      setRunning(true);
+      const { runPythonOffline } = await import('./engines/pythonEngine');
+      const res = runPythonOffline(activeCode, stdinLines, { trace: true });
+      setPythonResult(res);
+      setOutputTab(res.trace && res.trace.length > 0 ? 'trace' : 'output');
+      setRunning(false);
+    } else if (track === 'sql') {
+      setRunning(true);
+      const db = await ensureSqlDb();
+      const res = db.execute(activeCode, { trace: true });
+      setSqlResult(res);
+      setSqlRowCounts(db.getRowCounts());
+      setOutputTab(res.trace && res.trace.length > 0 ? 'trace' : 'output');
+      setRunning(false);
+    }
+  };
+
   const handleRunTests = async () => {
     if (workspaceMode !== 'task' || !activeTask) {
       handleRun();
@@ -336,7 +423,7 @@ export const App: React.FC = () => {
     setOutputTab('tests');
     setRunning(false);
 
-    if (result.allPassed) {
+    if (result.allPassed && !activeTask.id.startsWith('ozel-')) {
       setProgress((prev) => {
         const nextCompleted = prev.completedTaskIds.includes(activeTask.id)
           ? prev.completedTaskIds
@@ -352,6 +439,34 @@ export const App: React.FC = () => {
         };
       });
     }
+  };
+
+  const handleDownloadWebHtml = () => {
+    const { html, css, js } = progress.sandboxDrafts;
+    const doc = `<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BozkırEdu Kod — Web Projesi</title>
+  <style>
+${css}
+  </style>
+</head>
+<body>
+${html}
+  <script>
+${js.replace(/<\/script>/gi, '<\\/script>')}
+  </script>
+</body>
+</html>`;
+    const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bozkiredu-web-projem.html';
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   useEffect(() => {
@@ -398,19 +513,25 @@ export const App: React.FC = () => {
     return { ok: true, message: res.summary };
   };
 
-  // Ensure only one modal/drawer is open at a time (Apple HIG Modality)
   const openCoach = () => {
     setSettingsOpen(false);
+    setCustomModalOpen(false);
     setCoachOpen(true);
   };
   const openSettings = () => {
     setCoachOpen(false);
+    setCustomModalOpen(false);
     setSettingsOpen(true);
+  };
+  const openCustomModal = () => {
+    setCoachOpen(false);
+    setSettingsOpen(false);
+    setCustomModalOpen(true);
   };
 
   const activeThemeName = THEMES.find((t) => t.id === progress.theme)?.name ?? 'Saf Beyaz';
   const totalTaskCount = allTasks.length || 36;
-  const trackTaskCount = allTasks.filter((t) => t.track === track).length || 12;
+  const trackTaskCount = combinedTasks.filter((t) => t.track === track).length || 12;
 
   return (
     <>
@@ -554,6 +675,10 @@ export const App: React.FC = () => {
         ) : (
           <AtelierWorkbench
             track={track}
+            sidebarCollapsed={Boolean(progress.sidebarCollapsed)}
+            onToggleSidebar={() =>
+              setProgress((p) => ({ ...p, sidebarCollapsed: !p.sidebarCollapsed }))
+            }
             workspaceMode={workspaceMode}
             onChangeWorkspaceMode={setWorkspaceMode}
             sidebarTab={sidebarTab}
@@ -578,12 +703,17 @@ export const App: React.FC = () => {
             onChangeWebTab={setWebTab}
             preferPyodide={preferPyodide}
             onTogglePyodide={setPreferPyodide}
+            stdinText={stdinText}
+            onChangeStdinText={setStdinText}
             activeCode={activeCode}
             onChangeCode={updateActiveCode}
             running={running}
             onResetCode={handleResetCode}
             onRun={handleRun}
+            onTraceRun={handleTraceRun}
             onRunTests={handleRunTests}
+            onDownloadWebHtml={handleDownloadWebHtml}
+            onOpenCustomTaskModal={openCustomModal}
             outputTab={outputTab}
             onChangeOutputTab={setOutputTab}
             pythonResult={pythonResult}
@@ -683,6 +813,24 @@ export const App: React.FC = () => {
                 setSqlRowCounts(sqlDbRef.current.getRowCounts());
               }
               setTaskEval(null);
+            }}
+          />
+        )}
+
+        {customModalOpen && (
+          <CustomTaskModal
+            open={customModalOpen}
+            initialTrack={track}
+            onClose={() => setCustomModalOpen(false)}
+            onLoadCustomTask={(task) => {
+              setCustomTask(task);
+              setTrack(task.track);
+              setActiveView('atelier');
+              setWorkspaceMode('task');
+              setSelectedTaskId(task.id);
+              setBugHuntMode(false);
+              setTaskEval(null);
+              setOutputTab('output');
             }}
           />
         )}

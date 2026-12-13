@@ -1,4 +1,4 @@
-import type { PythonRunResult, PythonVariable } from '../types';
+import type { PythonRunResult, PythonTraceFrame, PythonVariable } from '../types';
 
 type PyTokenType =
   | 'INDENT'
@@ -861,10 +861,17 @@ class BreakSignal {}
 class ContinueSignal {}
 
 const MAX_STEPS = 50000;
+const MAX_TRACE_FRAMES = 400;
 
-export function runPythonOffline(code: string, stdinLines: string[] = []): PythonRunResult {
+export function runPythonOffline(
+  code: string,
+  stdinLines: string[] = [],
+  options?: { trace?: boolean }
+): PythonRunResult {
   const startTime = performance.now();
   const stdoutParts: string[] = [];
+  const traceFrames: PythonTraceFrame[] = [];
+  const enableTrace = Boolean(options?.trace);
   let steps = 0;
   let stdinIndex = 0;
 
@@ -1399,7 +1406,7 @@ export function runPythonOffline(code: string, stdinLines: string[] = []): Pytho
             }
           }
           try {
-            execBlock(callee.body, fnEnv);
+            execBlock(callee.body, fnEnv, callee.name);
             return null;
           } catch (sig) {
             if (sig instanceof ReturnSignal) return sig.value;
@@ -1441,20 +1448,58 @@ export function runPythonOffline(code: string, stdinLines: string[] = []): Pytho
     throw new PyError('Bu ifadeye atama yapılamaz.', line);
   };
 
-  const execBlock = (stmts: PyStmt[], env: Env) => {
+  const snapshotVars = (env: Env): PythonVariable[] => {
+    const vars: PythonVariable[] = [];
+    const seen = new Set<string>();
+    let cur: Env | undefined = env;
+    while (cur) {
+      for (const [name, val] of cur.values.entries()) {
+        if (builtinNames.has(name) || name.startsWith('_') || seen.has(name)) continue;
+        seen.add(name);
+        vars.push({
+          name,
+          type: pyTypeName(val),
+          value: formatPyValue(val, typeof val === 'string')
+        });
+      }
+      cur = cur.parent;
+    }
+    return vars;
+  };
+
+  const recordTrace = (line: number, scope: string, env: Env, note: string) => {
+    if (!enableTrace || traceFrames.length >= MAX_TRACE_FRAMES) return;
+    traceFrames.push({
+      step: traceFrames.length + 1,
+      line,
+      scope,
+      variables: snapshotVars(env),
+      stdout: stdoutParts.join(''),
+      note
+    });
+  };
+
+  const execBlock = (stmts: PyStmt[], env: Env, scope = 'genel') => {
     for (const stmt of stmts) {
       tick(stmt.line);
       switch (stmt.kind) {
         case 'pass':
+          recordTrace(stmt.line, scope, env, 'pass (boş adım)');
           break;
         case 'break':
+          recordTrace(stmt.line, scope, env, 'break ile döngüden çıkıldı');
           throw new BreakSignal();
         case 'continue':
+          recordTrace(stmt.line, scope, env, 'continue ile sonraki adıma geçildi');
           throw new ContinueSignal();
-        case 'return':
-          throw new ReturnSignal(stmt.value ? evalExpr(stmt.value, env) : null);
+        case 'return': {
+          const retVal = stmt.value ? evalExpr(stmt.value, env) : null;
+          recordTrace(stmt.line, scope, env, `return → ${formatPyValue(retVal, true)}`);
+          throw new ReturnSignal(retVal);
+        }
         case 'expr':
           evalExpr(stmt.expr, env);
+          recordTrace(stmt.line, scope, env, 'İfade çalıştırıldı');
           break;
         case 'assign': {
           let val = evalExpr(stmt.value, env);
@@ -1464,19 +1509,28 @@ export function runPythonOffline(code: string, stdinLines: string[] = []): Pytho
             val = applyBinary(baseOp, cur, val, stmt.line);
           }
           assignTarget(stmt.target, val, env, stmt.line);
+          const targetLabel = stmt.target.kind === 'name' ? stmt.target.name : 'değer';
+          recordTrace(stmt.line, scope, env, `${targetLabel} = ${formatPyValue(val, true)}`);
           break;
         }
         case 'if': {
           let executed = false;
           for (const b of stmt.branches) {
-            if (isPyTruthy(evalExpr(b.cond, env))) {
-              execBlock(b.body, env);
+            const condVal = isPyTruthy(evalExpr(b.cond, env));
+            recordTrace(
+              b.cond.line,
+              scope,
+              env,
+              `Koşul kontrolü: ${condVal ? 'Doğru (True)' : 'Yanlış (False)'}`
+            );
+            if (condVal) {
+              execBlock(b.body, env, scope);
               executed = true;
               break;
             }
           }
           if (!executed && stmt.elseBody) {
-            execBlock(stmt.elseBody, env);
+            execBlock(stmt.elseBody, env, scope);
           }
           break;
         }
@@ -1489,8 +1543,14 @@ export function runPythonOffline(code: string, stdinLines: string[] = []): Pytho
               const unpacked = toIterable(item, stmt.line);
               stmt.targets.forEach((name, idx) => env.set(name, unpacked[idx] ?? null));
             }
+            recordTrace(
+              stmt.line,
+              scope,
+              env,
+              `for adımı: ${stmt.targets.join(', ')} = ${formatPyValue(item, true)}`
+            );
             try {
-              execBlock(stmt.body, env);
+              execBlock(stmt.body, env, scope);
             } catch (sig) {
               if (sig instanceof BreakSignal) break;
               if (sig instanceof ContinueSignal) continue;
@@ -1500,10 +1560,18 @@ export function runPythonOffline(code: string, stdinLines: string[] = []): Pytho
           break;
         }
         case 'while': {
-          while (isPyTruthy(evalExpr(stmt.cond, env))) {
+          while (true) {
+            const condOk = isPyTruthy(evalExpr(stmt.cond, env));
+            recordTrace(
+              stmt.line,
+              scope,
+              env,
+              `while koşulu: ${condOk ? 'Doğru (devam)' : 'Yanlış (çık)'}`
+            );
+            if (!condOk) break;
             tick(stmt.line);
             try {
-              execBlock(stmt.body, env);
+              execBlock(stmt.body, env, scope);
             } catch (sig) {
               if (sig instanceof BreakSignal) break;
               if (sig instanceof ContinueSignal) continue;
@@ -1520,33 +1588,24 @@ export function runPythonOffline(code: string, stdinLines: string[] = []): Pytho
             body: stmt.body,
             closure: env
           });
+          recordTrace(stmt.line, scope, env, `Fonksiyon tanımlandı: ${stmt.name}()`);
           break;
         }
       }
     }
   };
 
-  const collectVariables = (): PythonVariable[] => {
-    const vars: PythonVariable[] = [];
-    for (const [name, val] of globalEnv.values.entries()) {
-      if (builtinNames.has(name) || name.startsWith('_')) continue;
-      vars.push({
-        name,
-        type: pyTypeName(val),
-        value: formatPyValue(val, typeof val === 'string')
-      });
-    }
-    return vars;
-  };
+  const collectVariables = (): PythonVariable[] => snapshotVars(globalEnv);
 
   try {
     const tokens = tokenizePython(code);
     const ast = new PyParser(tokens).parseProgram();
-    execBlock(ast, globalEnv);
+    execBlock(ast, globalEnv, 'genel');
     return {
       ok: true,
       stdout: stdoutParts.join(''),
       variables: collectVariables(),
+      trace: enableTrace ? traceFrames : undefined,
       engine: 'offline',
       durationMs: Math.round((performance.now() - startTime) * 100) / 100
     };
@@ -1558,6 +1617,7 @@ export function runPythonOffline(code: string, stdinLines: string[] = []): Pytho
       error: pyErr.line ? `Satır ${pyErr.line}: ${pyErr.message}` : pyErr.message,
       errorLine: pyErr.line,
       variables: collectVariables(),
+      trace: enableTrace ? traceFrames : undefined,
       engine: 'offline',
       durationMs: Math.round((performance.now() - startTime) * 100) / 100
     };

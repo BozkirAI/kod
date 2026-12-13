@@ -49,4 +49,18 @@ while True:
     expect(res.errorLine).toBe(2);
     expect(res.error).toContain('Satır 2');
   });
+
+  it('input() stdin satırlarını okur ve adım izleme (trace) kareleri üretir', () => {
+    const res = runPythonOffline(
+      `ad = input("Ad: ")\nfor i in range(2):\n    print(ad, i)`,
+      ['Zeynep'],
+      { trace: true }
+    );
+    expect(res.ok).toBe(true);
+    expect(res.stdout).toBe('Ad: Zeynep 0\nZeynep 1\n');
+    expect(res.trace).toBeDefined();
+    expect(res.trace!.length).toBeGreaterThanOrEqual(4);
+    expect(res.trace![0].line).toBe(1);
+    expect(res.trace![0].variables.find((v) => v.name === 'ad')?.value).toBe("'Zeynep'");
+  });
 });
