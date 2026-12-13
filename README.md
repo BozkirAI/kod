@@ -5,6 +5,7 @@
     <img alt="BozkırEdu" src="./public/brand/bozkiredu-black.png" width="320" />
   </picture>
 </p>
+
 # BozkırEdu Kod
 
 [![Site](https://img.shields.io/badge/Site-kod.bozkiredu.org-000000?style=flat-square)](https://kod.bozkiredu.org/)
@@ -15,6 +16,8 @@
 BozkırEdu Kod, tarayıcı içinde internetsiz çalışabilen ücretsiz, reklamsız ve sunucusuz bir Python, SQL, Web/JS kodlama ve algoritma atölyesidir. Deniz Çınar Güven (BozkırAI / BozkırEdu) tarafından MTAL Bilişim ve lise algoritma öğrencileri için geliştirilmiştir.
 
 ![BozkırEdu Kod 960x540 Canlı Demo](docs/assets/demo.gif)
+
+![BozkırEdu Kod Ekran Görüntüsü (1440x900)](docs/assets/preview.png)
 
 ## Neler İçerir?
 
